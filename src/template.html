@@ -91,6 +91,13 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
 .pool li.pick { cursor: pointer; }
 .pool li.pick:hover { text-decoration: underline; }
 footer { color: var(--muted); font-size: .8rem; margin-top: 30px; line-height: 1.6; }
+.watch { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; margin-top: 14px; }
+.watch h3 { margin: 0 0 6px; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); }
+.watch ul { list-style: none; margin: 0; padding: 0; font-size: .92rem; }
+.watch li { padding: 7px 0; border-top: 1px solid var(--line); }
+.watch li:first-child { border-top: 0; }
+.watch .wkind { display: inline-block; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 6px; margin-right: 6px; }
+.watch .wneed { font-size: .82rem; color: var(--accent); margin-top: 2px; filter: brightness(1.4); }
 .hidden { display: none !important; }
 </style>
 </head>
@@ -118,6 +125,10 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 30px; line-height: 1
 
   <section id="loaded" class="hidden">
     <div class="card" id="card"></div>
+    <div class="watch hidden" id="watch">
+      <h3>Keep an eye out this run</h3>
+      <ul id="watchlist"></ul>
+    </div>
     <div class="stats" id="stats"></div>
 
     <details id="settings">
@@ -132,6 +143,7 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 30px; line-height: 1
         <div class="row"><label for="hard">Completion marks count only on Hard</label><input type="checkbox" id="hard"></div>
         <div class="row"><label for="daily">Include Daily Challenge achievements</label><input type="checkbox" id="daily"></div>
         <div class="row"><label for="online">Include online achievements</label><input type="checkbox" id="online"></div>
+        <div class="row"><label for="grind">Long grinds can be the main goal<div class="hint">e.g. destroy 500 rocks, take 50 devil deals. Off: they only show in the side list. Luck-based ones are always side-list only.</div></label><input type="checkbox" id="grind"></div>
       </div>
     </details>
 

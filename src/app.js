@@ -10,7 +10,7 @@ const store = {
 
 const state = Object.assign(
   { order: DEFAULT_ORDER.slice(), variety: 0.6, hardMarks: true, includeDaily: true, includeOnline: false,
-    saveB64: null, saveName: null, savedAt: null, currentId: null },
+    allowGrind: false, saveB64: null, saveName: null, savedAt: null, currentId: null, watchIds: [] },
   store.load(),
 );
 // keep order valid if tiers change between versions
@@ -68,8 +68,9 @@ function show() {
   $("loaded").classList.remove("hidden");
   recompute();
   let g = state.currentId && goals.get(state.currentId);
-  if (!g || !g.feasible) g = roll();
+  if (!g || !g.feasible || !isMainEligible(g, state.allowGrind)) g = roll();
   renderGoal(g, false);
+  renderWatch();
   renderStats();
   renderSettings();
   renderPool();
@@ -78,10 +79,31 @@ function show() {
 }
 
 function roll(exclude = null) {
-  const g = pickGoal(goals, { variety: state.variety, exclude });
+  const g = pickGoal(goals, { variety: state.variety, exclude, allowGrind: state.allowGrind });
   state.currentId = g ? g.id : null;
+  state.watchIds = pickWatch(goals, { allowGrind: state.allowGrind }).map((w) => w.id);
   persist();
   return g;
+}
+
+function currentWatch() {
+  const list = (state.watchIds || []).map((id) => goals.get(id))
+    .filter((w) => w && w.feasible && !isMainEligible(w, state.allowGrind));
+  if (list.length) return list;
+  state.watchIds = pickWatch(goals, { allowGrind: state.allowGrind }).map((w) => w.id);
+  persist();
+  return state.watchIds.map((id) => goals.get(id));
+}
+
+function renderWatch() {
+  const list = currentWatch();
+  $("watch").classList.toggle("hidden", !list.length);
+  $("watchlist").innerHTML = list.map((w) => {
+    const needed = w.effRank < w.ownRank ? goals.get(w.promotedFor) : null;
+    return `<li><span class="wkind">${w.style === "luck" ? "if it shows up" : "builds up"}</span>
+      <a href="${wiki(w.wiki)}" target="_blank" rel="noopener">${esc(w.title)}</a>: ${esc(w.detail)}
+      ${needed ? `<div class="wneed">Needed for ${esc(needed.title)}</div>` : ""}</li>`;
+  }).join("");
 }
 
 // ------------------------------------------------------------------ rendering
@@ -123,20 +145,23 @@ function renderGoal(g, animate = true) {
       <span class="spacer"></span>
       <a class="small" href="${wiki(g.wiki)}" target="_blank" rel="noopener">Wiki ↗</a>
     </div>`;
-  $("reroll").onclick = () => renderGoal(roll(g.id));
+  $("reroll").onclick = () => { renderGoal(roll(g.id)); renderWatch(); };
   if (animate) { card.classList.remove("flip"); void card.offsetWidth; card.classList.add("flip"); }
 }
 
 function renderStats() {
   const all = [...goals.values()];
-  const feasible = all.filter((g) => g.feasible).length;
+  const feasible = all.filter((g) => g.feasible);
+  const main = feasible.filter((g) => isMainEligible(g, state.allowGrind)).length;
   $("stats").innerHTML = `<span><b>${save.unlocked.size}</b> / 641 achievements</span>`
-    + `<span><b>${feasible}</b> goals doable now</span><span><b>${all.length - feasible}</b> still locked behind something</span>`;
+    + `<span><b>${main}</b> goals doable now</span>`
+    + `<span><b>${feasible.length - main}</b> luck/grind side goals</span>`
+    + `<span><b>${all.length - feasible.length}</b> locked behind something</span>`;
 }
 
 function tierCounts() {
   const counts = state.order.map(() => 0);
-  for (const g of goals.values()) if (g.feasible) counts[g.effRank]++;
+  for (const g of goals.values()) if (g.feasible && isMainEligible(g, state.allowGrind)) counts[g.effRank]++;
   return counts;
 }
 
@@ -156,11 +181,12 @@ function renderSettings() {
   $("hard").checked = state.hardMarks;
   $("daily").checked = state.includeDaily;
   $("online").checked = state.includeOnline;
+  $("grind").checked = state.allowGrind;
 }
 
 function renderPool() {
   const groups = state.order.map(() => []);
-  for (const g of goals.values()) if (g.feasible) groups[g.effRank].push(g);
+  for (const g of goals.values()) if (g.feasible && isMainEligible(g, state.allowGrind)) groups[g.effRank].push(g);
   $("pool").innerHTML = groups.map((list, i) => list.length ? `
     <h4>${esc(TIERS[state.order[i]])} (${list.length})</h4>
     <ul>${list.map((g) => `<li class="pick" data-id="${esc(g.id)}">${esc(g.title)}${g.effRank < g.ownRank ? " ↑" : ""}</li>`).join("")}</ul>` : "").join("")
@@ -176,8 +202,10 @@ function changed(reorder = false) {
   persist();
   recompute();
   let g = state.currentId && goals.get(state.currentId);
-  if (!g || !g.feasible || reorder) g = roll();
+  if (!g || !g.feasible || reorder || !isMainEligible(g, state.allowGrind)) g = roll();
+  if (reorder || !(state.watchIds || []).length) state.watchIds = [];
   renderGoal(g);
+  renderWatch();
   renderStats();
   renderSettings();
   renderPool();
@@ -209,6 +237,7 @@ $("variety").oninput = (e) => { state.variety = +e.target.value; persist(); };
 $("hard").onchange = (e) => { state.hardMarks = e.target.checked; changed(); };
 $("daily").onchange = (e) => { state.includeDaily = e.target.checked; changed(); };
 $("online").onchange = (e) => { state.includeOnline = e.target.checked; changed(); };
+$("grind").onchange = (e) => { state.allowGrind = e.target.checked; state.watchIds = []; changed(); };
 
 if (state.saveB64) {
   try { save = parseSave(bufFromB64(state.saveB64)); show(); } catch { state.saveB64 = null; persist(); }

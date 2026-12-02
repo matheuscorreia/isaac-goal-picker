@@ -101,7 +101,7 @@ export function buildGoals(kb, save, opts) {
     if (a.online && !opts.includeOnline) continue;
     if (a.daily && !opts.includeDaily) continue;
     add({
-      id: "A" + a.id, type: "ach", tier: a.tier, reqs: a.reqs, unlocks: [a],
+      id: "A" + a.id, type: "ach", tier: a.tier, style: a.style, reqs: a.reqs, unlocks: [a],
       title: a.name, detail: cleanText(a.text), wiki: a.link,
     });
   }
@@ -133,7 +133,7 @@ export function buildGoals(kb, save, opts) {
       for (const a of gives) if (a.tier && rank(opts.order, a.tier) < rank(opts.order, tier)) tier = a.tier;
       const bossName = hard && b.hardName ? b.hardName : b.name;
       add({
-        id: `M:${c.id}:${b.id}`, type: "mark", tier, reqs, unlocks: gives, char: c.id, boss: b.id, hard,
+        id: `M:${c.id}:${b.id}`, type: "mark", tier, style: "act", reqs, unlocks: gives, char: c.id, boss: b.id, hard,
         title: `Beat ${bossName} as ${c.name}`,
         detail: hard ? (b.id === "greed" ? "Greedier mode." : "On Hard mode.") : (b.id === "greed" ? "Greed mode." : "Normal mode is enough."),
         wiki: c.tainted ? "Tainted_" + c.name.replace(/^Tainted /, "").replace(/ /g, "_") : c.name.replace(/ /g, "_"),
@@ -146,7 +146,7 @@ export function buildGoals(kb, save, opts) {
     const missing = ch.rewards.filter((id) => !has(id)).map((id) => achs.get(id));
     if (!missing.length) continue;
     add({
-      id: "C" + ch.n, type: "challenge", tier: "challengeCompletion",
+      id: "C" + ch.n, type: "challenge", tier: "challengeCompletion", style: "act",
       reqs: ch.unlock ? [{ a: ch.unlock }] : [], unlocks: missing,
       title: `Complete challenge #${ch.n}: ${ch.name}`, detail: "", wiki: ch.name,
     });
@@ -213,14 +213,17 @@ function cleanText(t) {
 
 // ------------------------------------------------------------------ picking
 
+/** Can this goal be the main pick? Luck goals never; grinds only if allowed. */
+export const isMainEligible = (g, allowGrind = false) => g.style === "act" || (allowGrind && g.style === "grind");
+
 /**
  * Picks one feasible goal. `variety` 0..1: 0 = always the top non-empty tier,
  * 1 = every tier equally likely. Promoted goals get double weight inside their tier.
  */
-export function pickGoal(goals, { variety = 0.45, exclude = null, rng = Math.random } = {}) {
+export function pickGoal(goals, { variety = 0.45, exclude = null, allowGrind = false, rng = Math.random } = {}) {
   const byRank = new Map();
   for (const g of goals.values()) {
-    if (!g.feasible || g.id === exclude) continue;
+    if (!g.feasible || g.id === exclude || !isMainEligible(g, allowGrind)) continue;
     if (!byRank.has(g.effRank)) byRank.set(g.effRank, []);
     byRank.get(g.effRank).push(g);
   }
@@ -231,6 +234,17 @@ export function pickGoal(goals, { variety = 0.45, exclude = null, rng = Math.ran
   const r = chooseWeighted(ranks, tierWeights, rng);
   const pool = byRank.get(r);
   return chooseWeighted(pool, pool.map((g) => (g.effRank < g.ownRank ? 2 : 1)), rng);
+}
+
+/**
+ * Side list of luck (and, when they can't be main goals, grind) goals to keep an eye out for.
+ * Highest effective priority first; random order within a priority level.
+ */
+export function pickWatch(goals, { n = 3, allowGrind = false, rng = Math.random } = {}) {
+  const pool = [...goals.values()].filter((g) => g.feasible && !isMainEligible(g, allowGrind));
+  const keyed = pool.map((g) => [g.effRank + rng() * 0.999, g]);
+  keyed.sort((a, b) => a[0] - b[0]);
+  return keyed.slice(0, n).map(([, g]) => g);
 }
 
 function chooseWeighted(items, weights, rng) {

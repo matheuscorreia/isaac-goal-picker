@@ -166,6 +166,16 @@ OVERRIDES = {
 for i in range(17):  # tainted unlocks: base character + Red Key, done at Home
     OVERRIDES[474 + i] = [{"char": TAINTED_BASE[i]}, A(415)]
 
+# How a goal is reached. Default is "act": something you can decide to go do.
+#   luck  - needs specific items/rooms/bosses to show up
+#   grind - a big counter that fills over many runs
+LUCK = {1, 7, 15, 19, 22, 23, 24, 25, 27, 31, 35, 36, 58, 65, 79, 82, 143, 144, 146, 158, 161,
+        163, 165, 178, 258, 330, 352, 353, 355, 359, 361, 363, 366, 367, 369, 370, 377, 378,
+        381, 382, 384, 386, 387, 388, 389, 406, 408, 410, 523, 546}
+GRIND = {12, 16, 17, 18, 26, 28, 30, 61, 64, 66, 85, 86, 87, 88, 142, 145, 147, 148, 343,
+         344, 345, 349, 350, 356, 358, 362, 364, 371, 372, 373, 375, 376, 380, 383, 385, 409,
+         412, 413, 414, 545}
+
 # Never offered as goals: they complete themselves as a consequence of other goals.
 AGGREGATE = {69, 84, 235, 339, 637, 547, 636, 276, 156, 324}
 ONLINE = {638, 639, 640}
@@ -257,6 +267,7 @@ for i in sorted(trk):
         else:
             entry["tier"] = "misc"
         entry["reqs"] = OVERRIDES[i] if i in OVERRIDES else text_prereqs(text)
+        entry["style"] = "luck" if i in LUCK else "grind" if i in GRIND else "act"
     achievements.append(entry)
 
 kb = {
@@ -269,7 +280,11 @@ kb = {
 }
 (ROOT / "src" / "kb.json").write_text(json.dumps(kb, separators=(",", ":")))
 
+assert not (LUCK & GRIND)
+for i in LUCK | GRIND:
+    assert trk[i] and next(a for a in achievements if a["id"] == i)["kind"] == "goal", i
 import collections
 print("kinds:", collections.Counter(a["kind"] for a in achievements))
 print("tiers:", collections.Counter(a.get("tier") for a in achievements if a["kind"] == "goal"))
 print("mark parse fallbacks:", problems)
+print("styles:", collections.Counter(a.get("style") for a in achievements if a["kind"] == "goal"))

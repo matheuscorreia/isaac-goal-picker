@@ -19,6 +19,8 @@ Each goal has prerequisites (character unlocked, area reachable, other achieveme
 
 Picking: a tier is chosen with weight `variety^n` (n = position among tiers that have something doable), then a goal within it, with promoted goals weighted 2×. Reroll never repeats the current goal.
 
+Achievements are also tagged by how you get them (`LUCK` / `GRIND` in `tools/build_kb.py`). Only actionable ones (and marks/challenges) can be the main goal. Luck-based ones (need a specific item, room or boss to show up) and long grinds go to a "keep an eye out this run" side list of three, highest priority first. A settings toggle lets grinds be main goals too.
+
 Aggregate achievements (Dead God, Platinum God, "all Hard marks as X", Bestiary, etc.) are never offered; they come on their own.
 
 ## Where the save is
