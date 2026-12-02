@@ -102,7 +102,8 @@ export function buildGoals(kb, save, opts) {
     if (a.daily && !opts.includeDaily) continue;
     add({
       id: "A" + a.id, type: "ach", tier: a.tier, style: a.style, reqs: a.reqs, unlocks: [a],
-      title: a.name, detail: cleanText(a.text), wiki: a.link,
+      title: a.name, detail: cleanText(a.text), wiki: a.link, greed: !!a.greed,
+      progress: a.progress ? { have: Math.max(0, counters[a.progress[0]] ?? 0), need: a.progress[1] } : null,
     });
   }
 
@@ -220,10 +221,10 @@ export const isMainEligible = (g, allowGrind = false) => g.style === "act" || (a
  * Picks one feasible goal. `variety` 0..1: 0 = always the top non-empty tier,
  * 1 = every tier equally likely. Promoted goals get double weight inside their tier.
  */
-export function pickGoal(goals, { variety = 0.45, exclude = null, allowGrind = false, rng = Math.random } = {}) {
+export function pickGoal(goals, { variety = 0.45, exclude = null, allowGrind = false, skip = () => false, rng = Math.random } = {}) {
   const byRank = new Map();
   for (const g of goals.values()) {
-    if (!g.feasible || g.id === exclude || !isMainEligible(g, allowGrind)) continue;
+    if (!g.feasible || g.id === exclude || !isMainEligible(g, allowGrind) || skip(g)) continue;
     if (!byRank.has(g.effRank)) byRank.set(g.effRank, []);
     byRank.get(g.effRank).push(g);
   }
@@ -240,11 +241,49 @@ export function pickGoal(goals, { variety = 0.45, exclude = null, allowGrind = f
  * Side list of luck (and, when they can't be main goals, grind) goals to keep an eye out for.
  * Highest effective priority first; random order within a priority level.
  */
-export function pickWatch(goals, { n = 3, allowGrind = false, rng = Math.random } = {}) {
-  const pool = [...goals.values()].filter((g) => g.feasible && !isMainEligible(g, allowGrind));
+export function pickWatch(goals, { n = 3, allowGrind = false, skip = () => false, rng = Math.random } = {}) {
+  const pool = [...goals.values()].filter((g) => g.feasible && !isMainEligible(g, allowGrind) && !skip(g));
   const keyed = pool.map((g) => [g.effRank + rng() * 0.999, g]);
   keyed.sort((a, b) => a[0] - b[0]);
   return keyed.slice(0, n).map(([, g]) => g);
+}
+
+// ------------------------------------------------------------------ run plan pairing
+
+// Which mark routes pass through a boss: a goal that needs boss X fits any run aimed at these.
+const ROUTE_COVERS = {
+  moms_heart: ["moms_heart", "isaac", "satan", "blue_baby", "lamb", "mega_satan", "hush", "delirium"],
+  isaac: ["isaac", "blue_baby"], satan: ["satan", "lamb"], blue_baby: ["blue_baby"], lamb: ["lamb"],
+  mega_satan: ["mega_satan"], hush: ["hush", "delirium"], delirium: ["delirium"], boss_rush: ["boss_rush"],
+  mother: ["mother"], beast: ["beast"], greed: ["greed"],
+};
+const bossReqs = (g) => g.reqs.filter((r) => r.boss).map((r) => r.boss);
+const needsChar = (g) => g.reqs.some((r) => r.char) || /streak|Reset/i.test(g.detail);
+
+/** Can achievement goal `a` be done in the same run as a mark on `markBoss`? */
+function fitsRun(a, markBoss) {
+  if (a.greed) return markBoss === "greed";
+  if (markBoss === "greed") return false;
+  return bossReqs(a).every((b) => (ROUTE_COVERS[b] || []).includes(markBoss));
+}
+
+/**
+ * Something to do in the same run as `g`: a mark for a character-free achievement goal,
+ * or a character-free achievement for a mark goal. Best priority first, random within.
+ */
+export function pairFor(goals, g, { skip = () => false, rng = Math.random } = {}) {
+  if (!g) return null;
+  let pool;
+  if (g.type === "ach" && g.style === "act" && !needsChar(g)) {
+    pool = [...goals.values()].filter((m) => m.type === "mark" && m.feasible && !skip(m) && fitsRun(g, m.boss));
+  } else if (g.type === "mark") {
+    pool = [...goals.values()].filter((a) => a.type === "ach" && a.style === "act" && a.feasible && !skip(a)
+      && !needsChar(a) && a.tier !== "other" && fitsRun(a, g.boss));
+  } else return null;
+  if (!pool.length) return null;
+  const best = Math.min(...pool.map((x) => x.effRank));
+  const top = pool.filter((x) => x.effRank === best);
+  return top[Math.floor(rng() * top.length)];
 }
 
 function chooseWeighted(items, weights, rng) {

@@ -175,6 +175,33 @@ GRIND = {12, 16, 17, 18, 22, 26, 28, 30, 61, 64, 66, 85, 86, 87, 88, 142, 145, 1
          344, 345, 349, 350, 353, 356, 358, 362, 364, 371, 372, 373, 375, 376, 380, 383, 385,
          409, 412, 413, 414, 545}
 
+# ---- counters for count-based achievements (REPENTOGON EventCounter indices)
+# achievement id -> (counter index, target)
+C = dict(MOM=1, ROCKS=2, TINTED=3, POOP=5, DEATHCARD=7, ARCADES=9, DEATHS=10, ISAAC=11, SHOPKEEPER=12,
+         SATAN=13, SHELL=14, ANGEL=15, DEVIL=16, BLOODDON=17, SLOTS=18, DONATE=20, STREAK=22, BEST_STREAK=23,
+         GREED_DONATE=115, HUSH=158, DAILY_PLAYED=190, DAILY_STREAK=192, DAILY_WON=193, RAINBOW=194,
+         BATTERIES=195, CARDS=196, SHOPBUY=197, CHESTS=198, WALLS=199, CLOT=200, CEMENT=201, BEDS=202,
+         PLUM=493, BUMKILL=494, BUMPAY=495)
+P = {}
+for a, n in {8: 3, 10: 8, 11: 9, 32: 10, 33: 5, 34: 11, 139: 4, 140: 6, 141: 7, 150: 2, 234: 10, 342: 11,
+             343: 16, 344: 21, 345: 30, 159: 3, 162: 9, 279: 11}.items(): P[a] = ("MOM", n)
+P.update({85: ("ROCKS", 100), 350: ("ROCKS", 500), 12: ("TINTED", 100), 28: ("TINTED", 10),
+          145: ("POOP", 100), 36: ("DEATHCARD", 4), 26: ("ARCADES", 10), 30: ("DEATHS", 100),
+          57: ("ISAAC", 5), 68: ("ISAAC", 10), 271: ("ISAAC", 5), 281: ("ISAAC", 5), 61: ("SHOPKEEPER", 20),
+          78: ("SATAN", 5), 64: ("SHELL", 100), 66: ("ANGEL", 10), 380: ("ANGEL", 25), 142: ("DEVIL", 20),
+          376: ("DEVIL", 25), 383: ("DEVIL", 50), 147: ("BLOODDON", 30), 148: ("SLOTS", 30),
+          134: ("DONATE", 10), 135: ("DONATE", 50), 136: ("DONATE", 150), 137: ("DONATE", 400),
+          138: ("DONATE", 999), 59: ("DONATE", 900), 151: ("DONATE", 20), 152: ("DONATE", 100),
+          153: ("DONATE", 200), 154: ("DONATE", 600), 322: ("BEST_STREAK", 3),
+          242: ("GREED_DONATE", 2), 243: ("GREED_DONATE", 14), 244: ("GREED_DONATE", 33),
+          245: ("GREED_DONATE", 68), 246: ("GREED_DONATE", 111), 247: ("GREED_DONATE", 234),
+          248: ("GREED_DONATE", 439), 249: ("GREED_DONATE", 666), 250: ("GREED_DONATE", 879),
+          251: ("GREED_DONATE", 1000), 275: ("GREED_DONATE", 999), 341: ("GREED_DONATE", 500),
+          407: ("HUSH", 3), 325: ("DAILY_PLAYED", 31), 354: ("DAILY_WON", 7), 336: ("DAILY_STREAK", 5),
+          353: ("RAINBOW", 5), 358: ("BATTERIES", 20), 362: ("CARDS", 20), 364: ("SHOPBUY", 50),
+          371: ("CHESTS", 20), 375: ("WALLS", 50), 377: ("CLOT", 10), 382: ("CEMENT", 5),
+          385: ("BEDS", 10), 409: ("PLUM", 10), 545: ("BUMKILL", 10), 523: ("BUMPAY", 5)})
+
 # Never offered as goals: they complete themselves as a consequence of other goals.
 AGGREGATE = {69, 84, 235, 339, 637, 547, 636, 276, 156, 324}
 ONLINE = {638, 639, 640}
@@ -267,6 +294,10 @@ for i in sorted(trk):
             entry["tier"] = "misc"
         entry["reqs"] = OVERRIDES[i] if i in OVERRIDES else text_prereqs(text)
         entry["style"] = "luck" if i in LUCK else "grind" if i in GRIND else "act"
+    if i in P:
+        entry["progress"] = [C[P[i][0]], P[i][1]]
+        if P[i][0] == "GREED_DONATE":
+            entry["greed"] = True
     achievements.append(entry)
 
 kb = {

@@ -98,6 +98,20 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 30px; line-height: 1
 .watch li:first-child { border-top: 0; }
 .watch .wkind { display: inline-block; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 6px; margin-right: 6px; }
 .watch .wneed { font-size: .82rem; color: var(--accent); margin-top: 2px; filter: brightness(1.4); }
+.prog { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; }
+.prog .bar { flex: 1; height: 8px; border-radius: 99px; background: #0000001f; overflow: hidden; max-width: 260px; }
+.prog .bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.prog .num { font-size: .85rem; font-variant-numeric: tabular-nums; opacity: .8; }
+.watch .prog .bar { background: #ffffff1a; }
+.pair { font-size: .92rem; background: #e3d3b0; border-radius: 8px; padding: 8px 10px; margin: 12px 0 0; }
+.pair .prog { margin: 6px 0 2px; }
+button.link { background: none; border: 0; padding: 0; color: #8a2a1f; text-decoration: underline; font-size: .85rem; }
+.card-actions button:not(.primary) { font-size: .88rem; padding: 6px 10px; background: transparent; color: var(--ink); border-color: #cdb98f; }
+.card-actions button:not(.primary):hover { border-color: var(--ink); }
+.muted { opacity: .65; }
+.diff { position: relative; background: #24301e; border: 1px solid var(--ok); border-radius: var(--radius); padding: 10px 40px 10px 14px; margin-bottom: 14px; font-size: .92rem; }
+.diff div + div { margin-top: 4px; }
+.diff .x { position: absolute; top: 6px; right: 6px; border: 0; background: none; font-size: 1.2rem; padding: 2px 8px; color: var(--muted); }
 .hidden { display: none !important; }
 </style>
 </head>
@@ -109,7 +123,8 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 30px; line-height: 1
   <section id="empty">
     <label class="drop" id="drop">
       <p><b>Drop your save file here</b></p>
-      <p>or <button type="button" class="primary" id="choose">Choose file</button></p>
+      <p>or <button type="button" class="primary" id="choose">Choose file</button>
+        <button type="button" id="pickremember" class="hidden" title="Chrome/Edge: remember the file so Refresh re-reads it">Pick &amp; remember</button></p>
       <p class="hint">Read in your browser. Nothing is uploaded.</p>
       <input type="file" id="file" accept=".dat" hidden>
     </label>
@@ -124,6 +139,7 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 30px; line-height: 1
   </section>
 
   <section id="loaded" class="hidden">
+    <div class="diff hidden" id="diff"></div>
     <div class="card" id="card"></div>
     <div class="watch hidden" id="watch">
       <h3>Keep an eye out this run</h3>
@@ -143,6 +159,10 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 30px; line-height: 1
         <div class="row"><label for="hard">Completion marks count only on Hard</label><input type="checkbox" id="hard"></div>
         <div class="row"><label for="daily">Include Daily Challenge achievements</label><input type="checkbox" id="daily"></div>
         <div class="row"><label for="online">Include online achievements</label><input type="checkbox" id="online"></div>
+        <div id="hiddenbox" class="hidden">
+          <p class="hint" style="margin-top:14px">Hidden goals. "Not now" ones come back when a save with new progress loads.</p>
+          <ul class="order" id="hiddenlist"></ul>
+        </div>
         <div class="row"><label for="grind">Long grinds can be the main goal<div class="hint">e.g. destroy 500 rocks, take 50 devil deals. Off: they only show in the side list. Luck-based ones are always side-list only.</div></label><input type="checkbox" id="grind"></div>
       </div>
     </details>
@@ -153,6 +173,7 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 30px; line-height: 1
     </details>
 
     <div class="row" style="margin-top:18px">
+      <button id="refresh" class="primary">Refresh</button>
       <button id="reload">Load a newer save</button>
       <button id="clear">Clear save</button>
       <input type="file" id="file2" accept=".dat" hidden>
