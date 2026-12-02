@@ -37,6 +37,10 @@ Aggregate achievements (Dead God, Platinum God, "all Hard marks as X", Bestiary,
 - Steam Cloud on (default, also with REPENTOGON): `Steam\userdata\<id>\250900\remote\rep+persistentgamedata1.dat`
 - Steam Cloud off: `Documents\My Games\Binding of Isaac Repentance+\rep+persistentgamedata1.dat`
 
+### Refresh with a Steam Cloud save
+
+Chrome won't remember files inside Program Files. `tools/windows/sync-save.bat` copies the save to `Documents\Isaac Goal Picker\` and opens the page; pick & remember that copy once, then run the script and press Refresh after each session.
+
 ## Development
 
 ```

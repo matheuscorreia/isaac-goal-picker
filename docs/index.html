@@ -133,7 +133,9 @@ button.link { background: none; border: 0; padding: 0; color: #8a2a1f; text-deco
       <code>C:\Program Files (x86)\Steam\userdata\&lt;id&gt;\250900\remote\rep+persistentgamedata1.dat</code>
       Steam Cloud off:
       <code>Documents\My Games\Binding of Isaac Repentance+\rep+persistentgamedata1.dat</code>
-      The last digit is the save slot.
+      The last digit is the save slot. To use Refresh with a Steam Cloud save, run
+      <a href="https://github.com/matheuscorreia/isaac-goal-picker/blob/main/tools/windows/sync-save.bat">sync-save.bat</a>
+      first: Chrome won't remember files inside Program Files, so it copies the save to <code style="display:inline;padding:1px 5px">Documents\Isaac Goal Picker</code>.
     </div>
     <div id="error" class="error hidden"></div>
   </section>
@@ -885,7 +887,7 @@ async function pickAndRemember() {
   } catch (e) {
     if (e.name === "AbortError") return;
     showError(e.name === "SecurityError" || /system files/i.test(e.message)
-      ? "Chrome won't let pages open files in that folder. Drag the file onto the page instead, or use the Documents copy if Steam Cloud is off."
+      ? "Chrome won't let pages remember files inside Program Files (where the Steam Cloud save lives). Use tools/windows/sync-save.bat from the repo: it copies the save to Documents\\Isaac Goal Picker, then pick & remember that copy. Dragging the file onto the page also works for a one-off load."
       : "Couldn't open the file: " + e.message);
     return;
   }

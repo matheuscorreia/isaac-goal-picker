@@ -382,7 +382,7 @@ async function pickAndRemember() {
   } catch (e) {
     if (e.name === "AbortError") return;
     showError(e.name === "SecurityError" || /system files/i.test(e.message)
-      ? "Chrome won't let pages open files in that folder. Drag the file onto the page instead, or use the Documents copy if Steam Cloud is off."
+      ? "Chrome won't let pages remember files inside Program Files (where the Steam Cloud save lives). Use tools/windows/sync-save.bat from the repo: it copies the save to Documents\\Isaac Goal Picker, then pick & remember that copy. Dragging the file onto the page also works for a one-off load."
       : "Couldn't open the file: " + e.message);
     return;
   }
