@@ -187,6 +187,15 @@ function changed(reorder = false) {
 $("choose").onclick = (e) => { e.preventDefault(); $("file").click(); };
 $("file").onchange = (e) => e.target.files[0] && loadFile(e.target.files[0]);
 $("reload").onclick = () => $("file2").click();
+$("clear").onclick = () => {
+  state.saveB64 = null; state.saveName = null; state.savedAt = null; state.currentId = null;
+  persist();
+  save = null; goals = null;
+  $("file").value = ""; $("file2").value = "";
+  $("error").classList.add("hidden");
+  $("loaded").classList.add("hidden");
+  $("empty").classList.remove("hidden");
+};
 $("file2").onchange = (e) => e.target.files[0] && loadFile(e.target.files[0]);
 const drop = $("drop");
 ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));

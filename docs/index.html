@@ -141,6 +141,7 @@ footer { color: var(--muted); font-size: .8rem; margin-top: 30px; line-height: 1
 
     <div class="row" style="margin-top:18px">
       <button id="reload">Load a newer save</button>
+      <button id="clear">Clear save</button>
       <input type="file" id="file2" accept=".dat" hidden>
       <span class="hint" id="loadedinfo"></span>
     </div>
@@ -602,6 +603,15 @@ function changed(reorder = false) {
 $("choose").onclick = (e) => { e.preventDefault(); $("file").click(); };
 $("file").onchange = (e) => e.target.files[0] && loadFile(e.target.files[0]);
 $("reload").onclick = () => $("file2").click();
+$("clear").onclick = () => {
+  state.saveB64 = null; state.saveName = null; state.savedAt = null; state.currentId = null;
+  persist();
+  save = null; goals = null;
+  $("file").value = ""; $("file2").value = "";
+  $("error").classList.add("hidden");
+  $("loaded").classList.add("hidden");
+  $("empty").classList.remove("hidden");
+};
 $("file2").onchange = (e) => e.target.files[0] && loadFile(e.target.files[0]);
 const drop = $("drop");
 ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
