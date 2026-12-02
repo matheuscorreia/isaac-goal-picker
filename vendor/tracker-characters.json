@@ -1,0 +1,264 @@
+[
+  {
+    "id": "isaac",
+    "name": "Isaac",
+    "type": "regular",
+    "dlc": "rebirth",
+    "save_index": 0
+  },
+  {
+    "id": "magdalene",
+    "name": "Magdalene",
+    "type": "regular",
+    "dlc": "rebirth",
+    "save_index": 1
+  },
+  {
+    "id": "cain",
+    "name": "Cain",
+    "type": "regular",
+    "dlc": "rebirth",
+    "save_index": 2
+  },
+  {
+    "id": "judas",
+    "name": "Judas",
+    "type": "regular",
+    "dlc": "rebirth",
+    "save_index": 3
+  },
+  {
+    "id": "blue_baby",
+    "name": "??? (Blue Baby)",
+    "type": "regular",
+    "dlc": "rebirth",
+    "save_index": 4
+  },
+  {
+    "id": "eve",
+    "name": "Eve",
+    "type": "regular",
+    "dlc": "rebirth",
+    "save_index": 5
+  },
+  {
+    "id": "samson",
+    "name": "Samson",
+    "type": "regular",
+    "dlc": "rebirth",
+    "save_index": 6
+  },
+  {
+    "id": "azazel",
+    "name": "Azazel",
+    "type": "regular",
+    "dlc": "rebirth",
+    "save_index": 7,
+    "innate": {
+      "flight": true
+    }
+  },
+  {
+    "id": "lazarus",
+    "name": "Lazarus",
+    "type": "regular",
+    "dlc": "rebirth",
+    "save_index": 8
+  },
+  {
+    "id": "eden",
+    "name": "Eden",
+    "type": "regular",
+    "dlc": "rebirth",
+    "save_index": 9,
+    "innate": {
+      "random": true
+    }
+  },
+  {
+    "id": "the_lost",
+    "name": "The Lost",
+    "type": "regular",
+    "dlc": "rebirth",
+    "save_index": 10,
+    "innate": {
+      "flight": true,
+      "tear_flags": [
+        "spectral"
+      ]
+    }
+  },
+  {
+    "id": "lilith",
+    "name": "Lilith",
+    "type": "regular",
+    "dlc": "afterbirth",
+    "save_index": 11
+  },
+  {
+    "id": "keeper",
+    "name": "Keeper",
+    "type": "regular",
+    "dlc": "afterbirth",
+    "save_index": 12
+  },
+  {
+    "id": "apollyon",
+    "name": "Apollyon",
+    "type": "regular",
+    "dlc": "afterbirth_plus",
+    "save_index": 13
+  },
+  {
+    "id": "the_forgotten",
+    "name": "The Forgotten",
+    "type": "regular",
+    "dlc": "afterbirth_plus",
+    "save_index": 14
+  },
+  {
+    "id": "bethany",
+    "name": "Bethany",
+    "type": "regular",
+    "dlc": "repentance",
+    "save_index": 15
+  },
+  {
+    "id": "jacob_esau",
+    "name": "Jacob & Esau",
+    "type": "regular",
+    "dlc": "repentance",
+    "save_index": 16
+  },
+  {
+    "id": "tainted_isaac",
+    "name": "Tainted Isaac",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 17
+  },
+  {
+    "id": "tainted_magdalene",
+    "name": "Tainted Magdalene",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 18
+  },
+  {
+    "id": "tainted_cain",
+    "name": "Tainted Cain",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 19
+  },
+  {
+    "id": "tainted_judas",
+    "name": "Tainted Judas",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 20
+  },
+  {
+    "id": "tainted_blue_baby",
+    "name": "Tainted ??? (Blue Baby)",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 21
+  },
+  {
+    "id": "tainted_eve",
+    "name": "Tainted Eve",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 22
+  },
+  {
+    "id": "tainted_samson",
+    "name": "Tainted Samson",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 23
+  },
+  {
+    "id": "tainted_azazel",
+    "name": "Tainted Azazel",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 24,
+    "innate": {
+      "flight": true
+    }
+  },
+  {
+    "id": "tainted_lazarus",
+    "name": "Tainted Lazarus",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 25
+  },
+  {
+    "id": "tainted_eden",
+    "name": "Tainted Eden",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 26,
+    "innate": {
+      "random": true
+    }
+  },
+  {
+    "id": "tainted_lost",
+    "name": "Tainted Lost",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 27,
+    "innate": {
+      "flight": true,
+      "tear_flags": [
+        "spectral"
+      ]
+    }
+  },
+  {
+    "id": "tainted_lilith",
+    "name": "Tainted Lilith",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 28
+  },
+  {
+    "id": "tainted_keeper",
+    "name": "Tainted Keeper",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 29
+  },
+  {
+    "id": "tainted_apollyon",
+    "name": "Tainted Apollyon",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 30
+  },
+  {
+    "id": "tainted_forgotten",
+    "name": "Tainted Forgotten",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 31
+  },
+  {
+    "id": "tainted_bethany",
+    "name": "Tainted Bethany",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 32
+  },
+  {
+    "id": "tainted_jacob",
+    "name": "Tainted Jacob",
+    "type": "tainted",
+    "dlc": "repentance",
+    "save_index": 33
+  }
+]

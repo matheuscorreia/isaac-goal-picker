@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""Builds src/kb.json: achievements, characters, bosses, challenges and the
+prerequisite rules the picker uses.
+
+Sources (GPL-3.0, see README):
+  vendor/tracker-achievements.json  - reiassezbeau/isaac-completion-tracker
+  vendor/viewer-marks.json          - PeruManterola/isaac-save-viewer (mark counter indices)
+  vendor/viewer-achievements.json   - same (wiki link names)
+
+Requirement syntax used in kb.json (resolved by the page):
+  {"a": id}            achievement unlocked
+  {"m": [char, boss]}  completion mark done (any difficulty)
+  {"char": char}       character available
+  {"boss": boss}       boss/area reachable
+  {"any": [req, ...]}  at least one of
+"""
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+V = ROOT / "vendor"
+
+trk = {e["id"]: e for e in json.loads((V / "tracker-achievements.json").read_text())["achievements"]}
+tchars = json.loads((V / "tracker-characters.json").read_text())
+vmarks = json.loads((V / "viewer-marks.json").read_text())
+vach = json.loads((V / "viewer-achievements.json").read_text())
+
+A = lambda i: {"a": i}
+BOSS = lambda b: {"boss": b}
+M = lambda c, b: {"m": [c, b]}
+
+# ---------------------------------------------------------------- bosses
+VIEWER_MARK_TO_BOSS = {
+    "momsHeart": "moms_heart", "isaac": "isaac", "satan": "satan", "blueBaby": "blue_baby",
+    "lamb": "lamb", "bossRush": "boss_rush", "hush": "hush", "megaSatan": "mega_satan",
+    "delirium": "delirium", "mother": "mother", "beast": "beast", "ultraGreedier": "greed",
+}
+BOSSES = [
+    # id, display name, requirements to reach it at all
+    ("moms_heart", "Mom's Heart / It Lives!", [A(4)]),
+    ("isaac", "Isaac (Cathedral)", [A(4)]),
+    ("satan", "Satan (Sheol)", [A(4)]),
+    ("blue_baby", "??? (The Chest)", [A(57)]),
+    ("lamb", "The Lamb (Dark Room)", [A(78)]),
+    ("boss_rush", "Boss Rush", [A(4)]),
+    ("hush", "Hush", [A(234)]),
+    ("mega_satan", "Mega Satan", [A(155), {"any": [A(57), A(78)]}]),
+    ("delirium", "Delirium", [A(320)]),
+    ("mother", "Mother", [A(407)]),
+    ("beast", "The Beast", [A(635)]),
+    ("greed", "Ultra Greed", [A(4)]),
+]
+# Extra requirement for the Hard version of a mark (only Greed has one: Greedier mode).
+HARD_EXTRA = {"greed": [A(341)]}
+HARD_NAME = {"greed": "Ultra Greedier"}
+BOSS_TEXT = {  # regex on unlock text -> boss
+    "moms_heart": r"Mom's Heart|It Lives",
+    "isaac": r"Defeat Isaac|Chapter [56]",
+    "satan": r"Defeat Satan",
+    "blue_baby": r"Defeat \?\?\?",
+    "lamb": r"The Lamb|Victory Lap|Dark Room",
+    "boss_rush": r"Boss Rush",
+    "hush": r"Hush",
+    "mega_satan": r"Mega Satan",
+    "delirium": r"Delirium",
+    "mother": r"Mother(?!'s)|Downpour|Mines|Mausoleum|Corpse|Siren|Hornfel",
+    "beast": r"Beast|in Home",
+    "greed": r"Greed Donation|Ultra Greed",
+}
+
+# ---------------------------------------------------------------- characters
+CHAR_UNLOCK = {
+    "isaac": None, "magdalene": 1, "cain": 2, "judas": 3, "blue_baby": 32, "eve": 42,
+    "samson": 67, "azazel": 79, "lazarus": 80, "eden": 81, "the_lost": 82, "lilith": 199,
+    "keeper": 251, "apollyon": 340, "the_forgotten": 390, "bethany": 404, "jacob_esau": 405,
+}
+TAINTED_BASE = [
+    "isaac", "magdalene", "cain", "judas", "blue_baby", "eve", "samson", "azazel", "lazarus",
+    "eden", "the_lost", "lilith", "keeper", "apollyon", "the_forgotten", "bethany", "jacob_esau",
+]
+characters = []
+for tc, vc in zip(tchars, vmarks["characters"]):
+    assert tc["type"] == ("tainted" if vc["tainted"] else "regular"), (tc, vc)
+    cid = tc["id"]
+    if vc["tainted"]:
+        i = len([c for c in characters if c["tainted"]])
+        base = TAINTED_BASE[i]
+        unlock = 474 + i
+        name = "Tainted " + {"the_lost": "Lost", "the_forgotten": "Forgotten",
+                             "jacob_esau": "Jacob"}.get(base, next(c["name"] for c in characters if c["id"] == base))
+    else:
+        base, unlock = None, CHAR_UNLOCK[cid]
+        name = {"blue_baby": "???", "jacob_esau": "Jacob & Esau"}.get(cid, tc["name"])
+    characters.append({
+        "id": cid, "name": name, "tainted": vc["tainted"], "unlock": unlock,
+        "counters": {VIEWER_MARK_TO_BOSS[k]: v for k, v in vc["counters"].items()},
+    })
+CHAR_BY_NAME = {}
+for c in characters:
+    CHAR_BY_NAME[c["name"].lower()] = c["id"]
+CHAR_BY_NAME.update({"jacob and esau": "jacob_esau", "tainted jacob": "tainted_jacob",
+                     "tainted lost": "tainted_lost", "tainted forgotten": "tainted_forgotten",
+                     "maggy": "magdalene"})
+
+# ---------------------------------------------------------------- challenges
+chal_names = {}
+for e in trk.values():
+    for m in re.finditer(r"Complete ([^()]+?) \(challenge #(\d+)\)", e["unlock"]["text"]):
+        chal_names.setdefault(int(m.group(2)), m.group(1).strip())
+assert len(chal_names) == 45
+DEFAULT_CHALLENGES = {1, 2, 3, 12, 13, 14, 15, 16, 17, 18, 36}
+CHALLENGE_UNLOCK = {4: 157, 5: 158, 6: 159, 7: 160, 8: 161, 9: 162, 10: 163, 11: 164, 19: 165,
+                    20: 166, 21: 265, 22: 266, 23: 267, 24: 268, 25: 269, 26: 270, 27: 271,
+                    28: 272, 29: 273, 30: 274, 31: 277, 32: 278, 33: 279, 34: 280, 35: 281,
+                    37: 508, 38: 509, 39: 510, 40: 511, 41: 512, 42: 513, 43: 514, 44: 515,
+                    45: 516}
+norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
+challenges = []
+chal_unlock_ids = set()
+for n, name in sorted(chal_names.items()):
+    unlock = None
+    if n not in DEFAULT_CHALLENGES:
+        unlock = CHALLENGE_UNLOCK[n]
+        assert norm(trk[unlock]["name"]) == norm(name), (n, name, trk[unlock]["name"])
+        chal_unlock_ids.add(unlock)
+    rewards = []
+    for e in trk.values():
+        m = re.search(r"\(challenge #(\d+)\)", e["unlock"]["text"])  # first one counts
+        if (e["unlock"]["type"] == "challenge" and m and int(m.group(1)) == n
+                and e["id"] not in CHALLENGE_UNLOCK.values()):
+            rewards.append(e["id"])
+    challenges.append({"n": n, "name": name, "unlock": unlock, "rewards": rewards})
+assert all(c["rewards"] for c in challenges), [c for c in challenges if not c["rewards"]]
+
+# ---------------------------------------------------------------- achievement rules
+# Explicit prerequisites. Anything not listed falls back to text matching.
+OVERRIDES = {
+    # character unlocks
+    3: [BOSS("satan")], 32: [BOSS("moms_heart")], 81: [A(4)], 251: [BOSS("greed")],
+    340: [BOSS("mega_satan")], 405: [BOSS("mother")], 82: [], 390: [], 391: [],
+    404: [{"char": "lazarus"}, BOSS("moms_heart")],
+    # challenge unlocks
+    157: [A(34), {"char": "eve"}, M("eve", "blue_baby")],
+    159: [BOSS("moms_heart")], 160: [A(34), {"char": "lazarus"}], 162: [BOSS("moms_heart")],
+    164: [A(62), A(15), {"char": "judas"}, A(34)], 165: [A(155), A(34)],
+    267: [A(28), A(34)], 268: [{"char": "cain"}, M("cain", "isaac"), A(28)],
+    270: [M("isaac", "satan"), A(348), A(340)],
+    271: [BOSS("isaac")], 273: [{"char": "judas"}, A(34)],
+    277: [A(348), A(340)], 279: [A(34)], 280: [A(348), A(340), A(78)], 281: [BOSS("isaac")],
+    508: [{"char": "bethany"}, A(147), A(34)],
+    509: [{"char": "bethany"}, M("bethany", "satan"), A(34), A(71)],
+    510: [BOSS("mother")], 511: [BOSS("mother")], 512: [A(34), A(386)],
+    513: [{"char": "tainted_forgotten"}], 514: [{"char": "tainted_cain"}],
+    515: [{"char": "tainted_jacob"}], 516: [{"char": "tainted_eden"}],
+    # misc
+    7: [A(5)], 372: [A(5)], 143: [A(142)], 58: [A(155)], 370: [A(155)], 373: [A(155)],
+    415: [BOSS("beast")], 411: [BOSS("mother")], 366: [BOSS("lamb")], 41: [BOSS("blue_baby"), BOSS("lamb")],
+    155: [BOSS("isaac")], 83: [BOSS("isaac")], 40: [A(4)], 374: [A(4)],
+    341: [BOSS("greed")], 320: [BOSS("hush")], 338: [BOSS("delirium")], 357: [BOSS("delirium")],
+    348: [BOSS("lamb")], 635: [BOSS("mother")], 407: [BOSS("hush")], 234: [BOSS("moms_heart")],
+    57: [BOSS("isaac")], 78: [BOSS("satan")], 34: [BOSS("moms_heart")],
+    346: [BOSS("blue_baby")], 347: [BOSS("blue_baby")],
+    77: [{"any": [M("judas", "blue_baby"), A(5)]}],
+}
+for i in range(17):  # tainted unlocks: base character + Red Key, done at Home
+    OVERRIDES[474 + i] = [{"char": TAINTED_BASE[i]}, A(415)]
+
+# Never offered as goals: they complete themselves as a consequence of other goals.
+AGGREGATE = {69, 84, 235, 339, 637, 547, 636, 276, 156, 324}
+ONLINE = {638, 639, 640}
+# Mark-type achievements with extra conditions: handled as standalone goals.
+SPECIAL_MARK = {157, 268, 270, 404, 509}
+
+TARGET_WORDS = [
+    ("moms_heart", r"Mom's Heart|It Lives"), ("isaac", r"\bIsaac\b"), ("satan", r"(?<!Mega )Satan"),
+    ("blue_baby", r"\?\?\?"), ("lamb", r"The Lamb"), ("boss_rush", r"Boss Rush"), ("hush", r"Hush"),
+    ("mega_satan", r"Mega Satan"), ("delirium", r"Delirium"), ("mother", r"Mother"),
+    ("beast", r"Beast"), ("greed", r"Greed"),
+]
+
+
+def mark_targets(text):
+    """'Defeat Isaac, ???, Satan, and The Lamb as Tainted Eve' -> (char, [bosses], hard)."""
+    m = re.match(r"^(?:Defeat|Complete|Earn)\s+(?:the\s+)?(.+?)\s+(?:on [Hh]ard mode\s+)?as\s+(.+?)(?:\s+on [Hh]ard mode)?$", text)
+    if not m:
+        return None
+    what, who = m.group(1), m.group(2).strip()
+    cid = CHAR_BY_NAME.get(who.lower())
+    if not cid:
+        return None
+    bosses = [b for b, rx in TARGET_WORDS if re.search(rx, what)]
+    if "Mega Satan" in what:
+        bosses = [b for b in bosses if b != "satan"]
+    hard = bool(re.search(r"[Hh]ard mode|Greedier", text))
+    return cid, bosses, hard
+
+
+def text_prereqs(text):
+    reqs = []
+    for b, rx in BOSS_TEXT.items():
+        if re.search(rx, text):
+            reqs.append(BOSS(b))
+    if re.search(r"Harbinger", text):
+        reqs.append(A(5))
+    if re.search(r"Chapter 4", text):
+        reqs.append(A(4))
+    if re.search(r"Angel(?! Room)s?\b(?! Room)", text) and "Angel Room" not in text:
+        reqs.append(A(155))
+    return reqs
+
+
+link_by_id = {int(k): v.get("link") for k, v in vach.items() if isinstance(v, dict) and k.isdigit()}
+
+achievements = []
+problems = []
+for i in sorted(trk):
+    e = trk[i]
+    u = e["unlock"]
+    text = u["text"]
+    entry = {"id": i, "name": e["name"], "reward": e.get("reward") or e["description"],
+             "text": text, "link": link_by_id.get(i) or e["name"]}
+
+    if i in AGGREGATE or re.search(r"Earn all|Collect every|Unlock all", text):
+        entry["kind"] = "aggregate"
+    elif u["type"] == "challenge" and i not in chal_unlock_ids:
+        entry["kind"] = "challengeReward"
+    elif u["type"] == "character_completion" and i not in SPECIAL_MARK:
+        entry["kind"] = "mark"
+        parsed = mark_targets(text)
+        if parsed is None:
+            # fall back on the tracker's structured fields
+            parsed = (u["character"], [u["target"]], False)
+            if not re.match(r"^(Defeat|Complete)", text):
+                problems.append((i, text))
+        cid, bosses, hard = parsed
+        if not bosses:
+            bosses = [u["target"]]
+        entry["marks"] = [[cid, b] for b in bosses]
+        entry["hard"] = hard
+        if i == 199:
+            entry["tier"] = "character"
+    else:
+        entry["kind"] = "goal"
+        if i in chal_unlock_ids:
+            entry["tier"] = "challengeUnlock"
+        elif e["category"] == "character" or i in CHAR_UNLOCK.values() or 474 <= i <= 490:
+            entry["tier"] = "character"
+        elif i in ONLINE:
+            entry["tier"] = "other"
+            entry["online"] = True
+        elif re.search(r"Daily", text):
+            entry["tier"] = "other"
+            entry["daily"] = True
+        elif re.search(r"Donation Machine", text):
+            entry["tier"] = "other"
+        else:
+            entry["tier"] = "misc"
+        entry["reqs"] = OVERRIDES[i] if i in OVERRIDES else text_prereqs(text)
+    achievements.append(entry)
+
+kb = {
+    "source": "Achievement data: reiassezbeau/isaac-completion-tracker (GPL-3.0), compiled from bindingofisaacrebirth.wiki.gg. Mark counter indices: PeruManterola/isaac-save-viewer (GPL-3.0).",
+    "bosses": [{"id": b, "name": n, "reqs": r, "hardExtra": HARD_EXTRA.get(b, []),
+                "hardName": HARD_NAME.get(b)} for b, n, r in BOSSES],
+    "characters": characters,
+    "challenges": challenges,
+    "achievements": achievements,
+}
+(ROOT / "src" / "kb.json").write_text(json.dumps(kb, separators=(",", ":")))
+
+import collections
+print("kinds:", collections.Counter(a["kind"] for a in achievements))
+print("tiers:", collections.Counter(a.get("tier") for a in achievements if a["kind"] == "goal"))
+print("mark parse fallbacks:", problems)

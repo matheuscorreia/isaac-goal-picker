@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isaac Goal Picker</title>
+<style>
+:root {
+  --bg: #17120e; --panel: #221a14; --paper: #efe3c8; --ink: #2a1d12; --muted: #a8977c;
+  --line: #3a2d22; --accent: #c0392b; --accent-ink: #fff4e6; --gold: #d4a64a; --ok: #6f9d5b;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--paper);
+  font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  min-height: 100vh;
+}
+main { max-width: 680px; margin: 0 auto; padding: 28px 18px 80px; }
+h1 { font: 700 1.55rem/1.2 Georgia, "Times New Roman", serif; margin: 0; letter-spacing: .01em; }
+.sub { color: var(--muted); margin: 4px 0 24px; font-size: .95rem; }
+a { color: var(--gold); }
+button {
+  font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--paper); padding: 8px 14px;
+}
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button.primary:hover { filter: brightness(1.1); }
+button:disabled { opacity: .4; cursor: default; }
+
+/* drop zone */
+.drop {
+  border: 2px dashed var(--line); border-radius: var(--radius); padding: 36px 20px; text-align: center;
+  background: var(--panel); transition: border-color .15s;
+}
+.drop.over { border-color: var(--gold); }
+.drop p { margin: 8px 0; }
+.paths { margin-top: 22px; font-size: .9rem; color: var(--muted); }
+.paths code { display: block; color: var(--paper); background: #0f0c09; padding: 8px 10px; border-radius: 6px; margin: 4px 0 12px; word-break: break-all; font-size: .82rem; }
+.error { background: #3b1513; border: 1px solid var(--accent); padding: 10px 12px; border-radius: 8px; margin-top: 14px; white-space: pre-line; }
+
+/* goal card */
+.card {
+  background: var(--paper); color: var(--ink); border-radius: var(--radius); padding: 22px 22px 18px;
+  box-shadow: 0 1px 0 #00000040, 0 12px 30px -12px #000;
+  position: relative;
+}
+.card.flip { animation: flip .28s ease-out; }
+@keyframes flip { from { transform: translateY(6px) rotate(-.4deg); opacity: .2; } to { transform: none; opacity: 1; } }
+.chip {
+  display: inline-block; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 99px; background: var(--ink); color: var(--paper);
+}
+.chip.promoted { background: var(--accent); }
+.goal-title { font: 700 1.5rem/1.25 Georgia, "Times New Roman", serif; margin: 12px 0 6px; }
+.goal-detail { margin: 0 0 12px; color: #5a4632; }
+.why { font-size: .9rem; background: #e3d3b0; border-radius: 8px; padding: 8px 10px; margin: 12px 0; }
+.why b { font-weight: 700; }
+.unlocks { margin: 12px 0 4px; padding: 0; list-style: none; font-size: .93rem; }
+.unlocks li { padding: 3px 0; border-top: 1px solid #d8c7a4; }
+.unlocks li:first-child { border-top: 0; }
+.unlocks .r { color: #6b5640; }
+.card a { color: #8a2a1f; }
+.card-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
+.card-actions .spacer { flex: 1; }
+.card .small { font-size: .85rem; }
+
+/* stats + settings */
+.stats { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: .9rem; margin: 16px 2px 0; }
+.stats b { color: var(--paper); }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin-top: 16px; }
+summary { cursor: pointer; padding: 12px 16px; font-weight: 600; }
+.section { padding: 4px 16px 16px; }
+.order { list-style: none; margin: 0; padding: 0; }
+.order li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); }
+.order li:first-child { border-top: 0; }
+.order .n { width: 1.4em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.order .label { flex: 1; }
+.order .cnt { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.order button { padding: 2px 9px; }
+.row { display: flex; align-items: center; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
+.row label { flex: 1; min-width: 180px; }
+.hint { color: var(--muted); font-size: .85rem; margin: 2px 0 0; }
+input[type=range] { flex: 1; min-width: 160px; accent-color: var(--accent); }
+input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
+.pool h4 { margin: 14px 0 4px; font-size: .9rem; color: var(--gold); }
+.pool ul { margin: 0; padding-left: 18px; font-size: .88rem; color: var(--paper); }
+.pool li { margin: 2px 0; }
+.pool li.pick { cursor: pointer; }
+.pool li.pick:hover { text-decoration: underline; }
+footer { color: var(--muted); font-size: .8rem; margin-top: 30px; line-height: 1.6; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Isaac Goal Picker</h1>
+  <p class="sub">What to chase next in Repentance+, picked from what your save can actually do.</p>
+
+  <section id="empty">
+    <label class="drop" id="drop">
+      <p><b>Drop your save file here</b></p>
+      <p>or <button type="button" class="primary" id="choose">Choose file</button></p>
+      <p class="hint">Read in your browser. Nothing is uploaded.</p>
+      <input type="file" id="file" accept=".dat" hidden>
+    </label>
+    <div class="paths">
+      Steam Cloud on (default, also with REPENTOGON):
+      <code>C:\Program Files (x86)\Steam\userdata\&lt;id&gt;\250900\remote\rep+persistentgamedata1.dat</code>
+      Steam Cloud off:
+      <code>Documents\My Games\Binding of Isaac Repentance+\rep+persistentgamedata1.dat</code>
+      The last digit is the save slot.
+    </div>
+    <div id="error" class="error hidden"></div>
+  </section>
+
+  <section id="loaded" class="hidden">
+    <div class="card" id="card"></div>
+    <div class="stats" id="stats"></div>
+
+    <details id="settings">
+      <summary>Priorities &amp; settings</summary>
+      <div class="section">
+        <p class="hint">Top is most important. A goal that's needed for something higher up gets pulled up to that level.</p>
+        <ul class="order" id="order"></ul>
+        <div class="row">
+          <label for="variety">Variety<div class="hint">Left: always the top tier that has something doable. Right: every tier equally likely.</div></label>
+          <input type="range" id="variety" min="0" max="1" step="0.05">
+        </div>
+        <div class="row"><label for="hard">Completion marks count only on Hard</label><input type="checkbox" id="hard"></div>
+        <div class="row"><label for="daily">Include Daily Challenge achievements</label><input type="checkbox" id="daily"></div>
+        <div class="row"><label for="online">Include online achievements</label><input type="checkbox" id="online"></div>
+      </div>
+    </details>
+
+    <details id="poolbox">
+      <summary>Everything doable right now</summary>
+      <div class="section pool" id="pool"></div>
+    </details>
+
+    <div class="row" style="margin-top:18px">
+      <button id="reload">Load a newer save</button>
+      <input type="file" id="file2" accept=".dat" hidden>
+      <span class="hint" id="loadedinfo"></span>
+    </div>
+  </section>
+
+  <footer>
+    Achievement data compiled from the <a href="https://bindingofisaacrebirth.wiki.gg/">Isaac wiki</a> via
+    <a href="https://github.com/reiassezbeau/isaac-completion-tracker">isaac-completion-tracker</a>; save format from
+    <a href="https://github.com/PeruManterola/isaac-save-viewer">isaac-save-viewer</a>. GPL-3.0.
+    <a href="https://github.com/matheuscorreia/isaac-goal-picker">Source</a>.
+  </footer>
+</main>
+<script id="kb" type="application/json">/*KB*/</script>
+<script>
+/*ENGINE*/
+/*APP*/
+</script>
+</body>
+</html>
